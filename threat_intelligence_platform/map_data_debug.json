@@ -1,0 +1,410 @@
+{
+  "map_data": {
+    "features": [
+      {
+        "geometry": {
+          "coordinates": [
+            104.1954,
+            35.8617
+          ],
+          "type": "Point"
+        },
+        "properties": {
+          "active_groups": 12,
+          "country": "China",
+          "groups": [
+            {
+              "activity": "very high",
+              "infrastructure": [
+                "Tor Network",
+                "Compromised Servers"
+              ],
+              "name": "Back",
+              "score": 100,
+              "targets": [
+                "government",
+                "finance"
+              ]
+            },
+            {
+              "activity": "medium",
+              "infrastructure": [
+                "Tor Network",
+                "Compromised Servers"
+              ],
+              "name": "Bare",
+              "score": 100,
+              "targets": [
+                "government",
+                "finance"
+              ]
+            }
+          ],
+          "highest_threat": 100,
+          "risk_level": "high",
+          "threat_score": 100
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            105.3188,
+            61.524
+          ],
+          "type": "Point"
+        },
+        "properties": {
+          "active_groups": 4,
+          "country": "Russia",
+          "groups": [
+            {
+              "activity": "medium",
+              "infrastructure": [
+                "Tor Network",
+                "Compromised Servers"
+              ],
+              "name": "Hawking",
+              "score": 100,
+              "targets": [
+                "government",
+                "finance"
+              ]
+            },
+            {
+              "activity": "low",
+              "infrastructure": [
+                "Tor Network",
+                "Compromised Servers"
+              ],
+              "name": "Elite",
+              "score": 100,
+              "targets": [
+                "government",
+                "finance"
+              ]
+            }
+          ],
+          "highest_threat": 100,
+          "risk_level": "medium",
+          "threat_score": 60
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            53.688,
+            32.4279
+          ],
+          "type": "Point"
+        },
+        "properties": {
+          "active_groups": 6,
+          "country": "Iran",
+          "groups": [
+            {
+              "activity": "medium",
+              "infrastructure": [
+                "Tor Network",
+                "Compromised Servers"
+              ],
+              "name": "Sponsored",
+              "score": 100,
+              "targets": [
+                "government",
+                "finance"
+              ]
+            },
+            {
+              "activity": "high",
+              "infrastructure": [
+                "Tor Network",
+                "Compromised Servers"
+              ],
+              "name": "Iranian",
+              "score": 100,
+              "targets": [
+                "government",
+                "finance"
+              ]
+            }
+          ],
+          "highest_threat": 100,
+          "risk_level": "high",
+          "threat_score": 90
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            127.5101,
+            40.3399
+          ],
+          "type": "Point"
+        },
+        "properties": {
+          "active_groups": 2,
+          "country": "North Korea",
+          "groups": [
+            {
+              "activity": "high",
+              "infrastructure": [
+                "Tor Network",
+                "Compromised Servers"
+              ],
+              "name": "Korean",
+              "score": 100,
+              "targets": [
+                "government",
+                "finance"
+              ]
+            },
+            {
+              "activity": "low",
+              "infrastructure": [
+                "Tor Network",
+                "Compromised Servers"
+              ],
+              "name": "Covert",
+              "score": 100,
+              "targets": [
+                "government",
+                "finance"
+              ]
+            }
+          ],
+          "highest_threat": 100,
+          "risk_level": "low",
+          "threat_score": 30
+        },
+        "type": "Feature"
+      }
+    ],
+    "type": "FeatureCollection"
+  },
+  "statistics": {
+    "detected_countries": [
+      "North Korea",
+      "China",
+      "Usa",
+      "Russia",
+      "Iran"
+    ],
+    "global_threat_level": "CRITICAL",
+    "high_risk_countries": 5,
+    "message": "Sistema activo - 81 grupos monitoreados",
+    "total_groups": 81
+  },
+  "top_groups": [
+    {
+      "activity_level": "very high",
+      "campaigns": [
+        "Active 2025-11"
+      ],
+      "composite_score": 100,
+      "confidence": 95,
+      "country": "Unknown",
+      "first_seen": "2025-11-25T04:06:18.267859",
+      "infrastructure": [
+        "Tor Network",
+        "Compromised Servers",
+        "Domain Infrastructure"
+      ],
+      "name": "More",
+      "primary_targets": [
+        "government",
+        "finance",
+        "energy"
+      ],
+      "recent_activity": [
+        "Mentioned in https://www.reddit.com/r/cybersecurity/."
+      ],
+      "risk_score": 100,
+      "source": "https://www.reddit.com/r/cybersecurity/.rss"
+    },
+    {
+      "activity_level": "very high",
+      "campaigns": [
+        "Active 2025-11"
+      ],
+      "composite_score": 100,
+      "confidence": 95,
+      "country": "China",
+      "first_seen": "2025-11-25T04:06:18.268251",
+      "infrastructure": [
+        "Tor Network",
+        "Compromised Servers",
+        "Domain Infrastructure"
+      ],
+      "name": "Back",
+      "primary_targets": [
+        "government",
+        "finance",
+        "energy"
+      ],
+      "recent_activity": [
+        "Mentioned in https://www.reddit.com/r/cybersecurity/."
+      ],
+      "risk_score": 100,
+      "source": "https://www.reddit.com/r/cybersecurity/.rss"
+    },
+    {
+      "activity_level": "medium",
+      "campaigns": [
+        "Active 2025-11"
+      ],
+      "composite_score": 100,
+      "confidence": 75,
+      "country": "China",
+      "first_seen": "2025-11-25T04:06:18.268677",
+      "infrastructure": [
+        "Tor Network",
+        "Compromised Servers",
+        "Domain Infrastructure"
+      ],
+      "name": "Bare",
+      "primary_targets": [
+        "government",
+        "finance",
+        "energy"
+      ],
+      "recent_activity": [
+        "Mentioned in https://www.reddit.com/r/cybersecurity/."
+      ],
+      "risk_score": 95,
+      "source": "https://www.reddit.com/r/cybersecurity/.rss"
+    },
+    {
+      "activity_level": "very high",
+      "campaigns": [
+        "Active 2025-11"
+      ],
+      "composite_score": 100,
+      "confidence": 95,
+      "country": "Unknown",
+      "first_seen": "2025-11-25T04:06:18.269099",
+      "infrastructure": [
+        "Tor Network",
+        "Compromised Servers",
+        "Domain Infrastructure"
+      ],
+      "name": "About",
+      "primary_targets": [
+        "government",
+        "finance",
+        "energy"
+      ],
+      "recent_activity": [
+        "Mentioned in https://www.reddit.com/r/cybersecurity/."
+      ],
+      "risk_score": 100,
+      "source": "https://www.reddit.com/r/cybersecurity/.rss"
+    },
+    {
+      "activity_level": "high",
+      "campaigns": [
+        "Active 2025-11"
+      ],
+      "composite_score": 100,
+      "confidence": 90,
+      "country": "Unknown",
+      "first_seen": "2025-11-25T04:06:18.269555",
+      "infrastructure": [
+        "Tor Network",
+        "Compromised Servers",
+        "Domain Infrastructure"
+      ],
+      "name": "Online",
+      "primary_targets": [
+        "government",
+        "finance",
+        "energy"
+      ],
+      "recent_activity": [
+        "Mentioned in https://www.reddit.com/r/cybersecurity/."
+      ],
+      "risk_score": 100,
+      "source": "https://www.reddit.com/r/cybersecurity/.rss"
+    },
+    {
+      "activity_level": "low",
+      "campaigns": [
+        "Active 2025-11"
+      ],
+      "composite_score": 100,
+      "confidence": 70,
+      "country": "China",
+      "first_seen": "2025-11-25T04:06:18.269942",
+      "infrastructure": [
+        "Tor Network",
+        "Compromised Servers",
+        "Domain Infrastructure"
+      ],
+      "name": "Improving",
+      "primary_targets": [
+        "government",
+        "finance",
+        "energy"
+      ],
+      "recent_activity": [
+        "Mentioned in https://www.reddit.com/r/cybersecurity/."
+      ],
+      "risk_score": 90,
+      "source": "https://www.reddit.com/r/cybersecurity/.rss"
+    },
+    {
+      "activity_level": "low",
+      "campaigns": [
+        "Active 2025-11"
+      ],
+      "composite_score": 100,
+      "confidence": 70,
+      "country": "Unknown",
+      "first_seen": "2025-11-25T04:06:18.270366",
+      "infrastructure": [
+        "Tor Network",
+        "Compromised Servers",
+        "Domain Infrastructure"
+      ],
+      "name": "Criminal",
+      "primary_targets": [
+        "government",
+        "finance",
+        "energy"
+      ],
+      "recent_activity": [
+        "Mentioned in https://www.reddit.com/r/cybersecurity/."
+      ],
+      "risk_score": 85,
+      "source": "https://www.reddit.com/r/cybersecurity/.rss"
+    },
+    {
+      "activity_level": "very high",
+      "campaigns": [
+        "Active 2025-11"
+      ],
+      "composite_score": 100,
+      "confidence": 95,
+      "country": "Unknown",
+      "first_seen": "2025-11-25T04:06:18.270757",
+      "infrastructure": [
+        "Tor Network",
+        "Compromised Servers",
+        "Domain Infrastructure"
+      ],
+      "name": "Group",
+      "primary_targets": [
+        "government",
+        "finance",
+        "energy"
+      ],
+      "recent_activity": [
+        "Mentioned in https://www.reddit.com/r/cybersecurity/."
+      ],
+      "risk_score": 100,
+      "source": "https://www.reddit.com/r/cybersecurity/.rss"
+    }
+  ]
+}

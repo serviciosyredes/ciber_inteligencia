@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Enterprise Threat Intelligence</title>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --border-color: #334155;
+            --text-primary: #ffffff;
+            --text-muted: #94a3b8;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            color: var(--text-primary) !important;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .card {
+            background: rgba(30, 41, 59, 0.95);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .text-dark { color: var(--text-primary) !important; }
+        .text-muted { color: var(--text-muted) !important; }
+        
+        .critical { border-left: 6px solid #dc2626; }
+        .high { border-left: 6px solid #ea580c; }
+        .medium { border-left: 6px solid #d97706; }
+        .low { border-left: 6px solid #16a34a; }
+        
+        .live-indicator {
+            width: 12px; 
+            height: 12px; 
+            border-radius: 50%; 
+            display: inline-block; 
+            margin-right: 8px;
+        }
+        
+        .live-active { 
+            background: #22c55e; 
+            box-shadow: 0 0 10px #22c55e; 
+            animation: pulse 2s infinite;
+        }
+        
+        .live-inactive { 
+            background: #dc2626; 
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .risk-badge { 
+            font-size: 0.8rem; 
+            padding: 4px 8px; 
+            border-radius: 8px; 
+        }
+        
+        #threatMap { 
+            height: 500px; 
+            border-radius: 12px; 
+            margin: 1rem 0;
+            background: var(--bg-secondary);
+        }
+        
+        .group-card { 
+            background: rgba(255, 255, 255, 0.05); 
+            border-radius: 8px; 
+            padding: 1rem; 
+            margin: 0.5rem 0; 
+            border-left: 4px solid #7c3aed;
+        }
+        
+        .news-item { 
+            border-left: 3px solid #3b82f6; 
+            padding-left: 1rem; 
+            margin: 0.5rem 0; 
+        }
+        
+        .alert-item {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .executive-summary {
+            background: rgba(0, 0, 0, 0.3) !important;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .business-impact {
+            background: rgba(0, 0, 0, 0.3) !important;
+            border-left: 4px solid #ef4444;
+        }
+
+        .map-marker-high { 
+            background: #dc2626; 
+            border: 3px solid #fecaca;
+        }
+        .map-marker-medium { 
+            background: #d97706; 
+            border: 3px solid #fed7aa;
+        }
+        .map-marker-low { 
+            background: #16a34a; 
+            border: 3px solid #bbf7d0;
+        }
+
+        /* Estilos para el estado de carga del mapa */
+        .map-loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(30, 41, 59, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="h3 mb-1"><i class="fas fa-shield-alt text-primary me-2"></i>ENTERPRISE THREAT INTELLIGENCE</h1>
+                        <p class="text-muted mb-0">Monitoreo en Tiempo Real • Análisis de Amenazas • Prevención Proactiva</p>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-dark fs-6">
+                            <span id="liveIndicator" class="live-indicator live-active"></span>
+                            <span id="statusText">MONITOREO ACTIVO</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Control Panel -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card p-4">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-4">
+                            <button id="toggleMonitoring" class="btn btn-outline-danger btn-lg w-100" onclick="toggleMonitoring()">
+                                <i class="fas fa-stop me-2"></i>DETENER MONITOREO
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <input type="text" id="domainInput" class="form-control form-control-lg border-dark bg-dark text-light" 
+                                       placeholder="Ingrese dominio para análisis (ej: paypa1.com)" 
+                                       value="paypa1.com">
+                                <button class="btn btn-primary btn-lg" onclick="analyzeDomain()">
+                                    <i class="fas fa-search me-2"></i>ANALIZAR DOMINIO
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-outline-warning btn-lg w-100" onclick="refreshAllData()">
+                                <i class="fas fa-sync-alt me-2"></i>ACTUALIZAR
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sistema de Alertas -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card p-4">
+                    <h4 class="mb-3"><i class="fas fa-bell text-warning me-2"></i>ALERTAS EN TIEMPO REAL</h4>
+                    <div id="alertsContainer">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Cargando alertas activas del sistema...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mapa de Amenazas Global -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="mb-0"><i class="fas fa-globe-americas text-danger me-2"></i>MAPA GLOBAL DE AMENAZAS</h4>
+                        <button class="btn btn-sm btn-outline-light" onclick="loadThreatMapData()">
+                            <i class="fas fa-refresh me-1"></i>Actualizar Mapa
+                        </button>
+                    </div>
+                    
+                    <!-- Contenedor principal del mapa -->
+                    <div id="threatMapContainer" style="position: relative;">
+                        <div id="threatMap"></div>
+                        <div id="mapLoadingState" class="map-loading">
+                            <div class="text-center">
+                                <div class="loading-spinner mb-3"></div>
+                                <p class="text-muted">Cargando mapa de amenazas global...</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Mapa interactivo mostrando hotspots de actividad cibercriminal basado en inteligencia real
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estadísticas y Grupos -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <div class="card p-4 h-100">
+                    <h5 class="mb-3"><i class="fas fa-user-secret text-warning me-2"></i>TOP GRUPOS CIBERCRIMINALES DETECTADOS</h5>
+                    <div id="topGroupsContainer">
+                        <div class="text-center py-4">
+                            <div class="loading-spinner mb-3"></div>
+                            <p class="text-muted">Analizando grupos de amenazas...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card p-4 h-100">
+                    <h5 class="mb-3"><i class="fas fa-chart-bar text-info me-2"></i>ESTADÍSTICAS GLOBALES</h5>
+                    <div id="statsContainer">
+                        <div class="text-center py-4">
+                            <div class="loading-spinner mb-3"></div>
+                            <p class="text-muted">Cargando estadísticas...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resultados de Análisis -->
+        <div id="resultsContainer"></div>
+
+        <!-- Footer -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card p-3">
+                    <div class="text-center text-muted">
+                        <small>
+                            <i class="fas fa-shield-alt me-1"></i>
+                            Enterprise Threat Intelligence Platform v1.0 | 
+                            Monitoreo Activo: <span id="monitoringTimer">0s</span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Variables globales
+        let monitoringActive = true;
+        let threatMap = null;
+        let mapMarkers = [];
+        let monitoringStartTime = Date.now();
+        const socket = io();
+        
+        // Inicializar la aplicación
+        function initApp() {
+            console.log('🚀 Inicializando Enterprise Threat Intelligence Platform');
+            
+            // Inicializar mapa PRIMERO
+            initThreatMap();
+            
+            // Luego cargar datos
+            loadThreatMapData();
+            loadActiveAlerts();
+            startMonitoringTimer();
+            
+            // Actualización automática cada 2 minutos
+            setInterval(() => {
+                if (monitoringActive) {
+                    console.log('🔄 Actualización automática de datos...');
+                    loadThreatMapData();
+                    loadActiveAlerts();
+                }
+            }, 120000);
+        }
+        
+        // Cargar alertas activas
+        function loadActiveAlerts() {
+            fetch('/api/alerts/active')
+                .then(response => {
+                    if (!response.ok) throw new Error('Error en respuesta del servidor');
+                    return response.json();
+                })
+                .then(alerts => {
+                    renderActiveAlerts(alerts);
+                })
+                .catch(error => {
+                    console.error('❌ Error cargando alertas:', error);
+                    document.getElementById('alertsContainer').innerHTML = `
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Error cargando alertas: ${error.message}
+                        </div>
+                    `;
+                });
+        }
+        
+        // Renderizar alertas activas
+        function renderActiveAlerts(alerts) {
+            const container = document.getElementById('alertsContainer');
+            
+            if (!alerts || alerts.length === 0) {
+                container.innerHTML = `
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle me-2"></i>
+                        <strong>Estado Normal</strong><br>
+                        <small>No se detectaron amenazas críticas - Sistema operando dentro de parámetros normales</small>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = alerts.map(alert => `
+                <div class="alert alert-${alert.severity === 'critical' ? 'danger' : 'warning'} alert-item mb-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-2">
+                                <i class="fas fa-${getAlertIcon(alert.severity)} me-2"></i>
+                                ${alert.title || alert.description}
+                            </h6>
+                            
+                            ${alert.executive_summary ? `
+                            <div class="executive-summary mb-2 p-2 bg-dark rounded">
+                                <small><strong>📋 Resumen Ejecutivo:</strong> ${alert.executive_summary}</small>
+                            </div>
+                            ` : ''}
+                            
+                            <p class="mb-2"><small><strong>🔍 Descripción:</strong> ${alert.description}</small></p>
+                            
+                            <div class="mb-2">
+                                <small><strong>🎯 Recomendación:</strong> ${alert.recommendation}</small>
+                            </div>
+                            
+                            ${alert.business_impact ? `
+                            <div class="business-impact mb-2 p-2 bg-dark rounded">
+                                <small><strong>💼 Impacto Empresarial:</strong> ${alert.business_impact}</small>
+                            </div>
+                            ` : ''}
+                            
+                            <div class="alert-metadata mt-2">
+                                <small class="text-muted">
+                                    <strong>🕒:</strong> ${formatTimestamp(alert.timestamp)} | 
+                                    <strong>📊 Severidad:</strong> 
+                                    <span class="badge bg-${alert.severity === 'critical' ? 'danger' : 'warning'}">
+                                        ${alert.severity ? alert.severity.toUpperCase() : 'UNKNOWN'}
+                                    </span> |
+                                    <strong>🔖 Tipo:</strong> ${alert.alert_type || 'N/A'}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getAlertIcon(severity) {
+            const icons = {
+                'critical': 'exclamation-triangle',
+                'high': 'exclamation-circle',
+                'medium': 'eye',
+                'low': 'info-circle'
+            };
+            return icons[severity] || 'bell';
+        }
+        
+        // ✅ INICIALIZAR MAPA CORRECTAMENTE
+        function initThreatMap() {
+            try {
+                console.log('🗺️ Inicializando mapa Leaflet...');
+                
+                // El contenedor debe estar VACÍO para Leaflet
+                threatMap = L.map('threatMap').setView([20, 0], 2);
+                
+                // Añadir capa de OpenStreetMap
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors',
+                    maxZoom: 18,
+                    minZoom: 1
+                }).addTo(threatMap);
+                
+                console.log('✅ Mapa Leaflet inicializado correctamente');
+                
+            } catch (error) {
+                console.error('❌ Error inicializando mapa:', error);
+                showMapError(`Error cargando el mapa: ${error.message}`);
+            }
+        }
+        
+        // Cargar datos del mapa de amenazas
+        function loadThreatMapData() {
+            console.log('🗺️ Cargando datos del mapa...');
+            
+            // Mostrar estado de carga
+            showMapLoading(true);
+            
+            fetch('/api/threats/map')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('📊 Datos del mapa recibidos:', data);
+                    
+                    if (data.error) {
+                        throw new Error(data.error);
+                    }
+                    
+                    // Ocultar estado de carga
+                    showMapLoading(false);
+                    
+                    // Renderizar mapa con datos
+                    renderThreatMap(data);
+                    renderTopGroups(data.top_groups || []);
+                    renderStats(data.statistics || {});
+                    
+                })
+                .catch(error => {
+                    console.error('❌ Error cargando mapa:', error);
+                    showMapLoading(false);
+                    showMapError(`Error cargando datos del mapa: ${error.message}`);
+                });
+        }
+        
+        // Renderizar el mapa con los datos
+        function renderThreatMap(data) {
+            if (!threatMap) {
+                console.error('Mapa no inicializado');
+                return;
+            }
+            
+            // Limpiar marcadores existentes
+            clearMapMarkers();
+            
+            // Verificar que hay datos
+            if (!data.map_data || !data.map_data.features || data.map_data.features.length === 0) {
+                console.warn('No hay features para mostrar en el mapa');
+                threatMap.setView([20, 0], 2);
+                showMapInfo('No se encontraron datos de amenazas. El sistema está recolectando inteligencia...');
+                return;
+            }
+            
+            let bounds = [];
+            let markersAdded = 0;
+            
+            // ✅ Añadir marcadores para cada país - COORDENADAS CORRECTAS [lat, lng]
+            data.map_data.features.forEach(feature => {
+                const coords = feature.geometry.coordinates;
+                const props = feature.properties;
+                
+                if (!coords || coords.length !== 2) {
+                    console.warn('Coordenadas inválidas:', coords);
+                    return;
+                }
+                
+                // Las coordenadas ya vienen en formato [lat, lng] desde el backend
+                const [lat, lng] = coords;
+                bounds.push([lat, lng]);
+                
+                // Determinar color basado en riesgo
+                const riskLevel = props.risk_level || 'medium';
+                const riskColor = getRiskColor(riskLevel);
+                
+                // Crear marcador circular VISIBLE
+                const marker = L.circleMarker([lat, lng], {
+                    radius: Math.max((props.threat_score || 50) / 8, 12),
+                    color: riskColor,
+                    fillColor: riskColor,
+                    fillOpacity: 0.8,
+                    weight: 3,
+                    className: `threat-marker threat-${riskLevel}`
+                }).addTo(threatMap);
+                
+                mapMarkers.push(marker);
+                markersAdded++;
+                
+                // Contenido del popup ejecutivo
+                const popupContent = `
+                    <div style="min-width: 300px; color: #000;">
+                        <div class="text-center mb-2 p-2 rounded text-white" style="background: ${riskColor};">
+                            <h6 class="mb-0">🌍 ${props.country || 'Unknown'}</h6>
+                        </div>
+                        
+                        <div class="row text-center mb-2">
+                            <div class="col-4">
+                                <div class="h5 mb-0 text-dark">${props.threat_score || 0}</div>
+                                <small class="text-muted">Score</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="h5 mb-0 text-dark">${props.active_groups || 0}</div>
+                                <small class="text-muted">Grupos</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="h5 mb-0 text-dark">${props.highest_threat || 0}</div>
+                                <small class="text-muted">Máximo</small>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <strong>🎯 Nivel de Riesgo:</strong> 
+                            <span class="badge bg-${riskLevel === 'high' ? 'danger' : riskLevel === 'medium' ? 'warning' : 'success'}">
+                                ${riskLevel.toUpperCase()}
+                            </span>
+                        </div>
+                        
+                        ${props.groups && props.groups.length > 0 ? `
+                        <div class="mt-3">
+                            <strong>👥 Grupos Activos:</strong>
+                            <div class="mt-1">
+                                ${props.groups.slice(0, 3).map(g => `
+                                    <div class="border-bottom pb-1 mb-1">
+                                        <strong class="text-dark">${g.name || 'Unknown'}</strong><br>
+                                        <small class="text-muted">Score: ${g.score || 0} | Actividad: ${g.activity || 'unknown'}</small>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        ` : '<p class="text-muted">No hay información detallada de grupos</p>'}
+                    </div>
+                `;
+                
+                marker.bindPopup(popupContent);
+                
+                // Efecto hover mejorado
+                marker.on('mouseover', function() {
+                    this.openPopup();
+                    this.setStyle({
+                        fillOpacity: 1.0,
+                        weight: 4
+                    });
+                });
+                
+                marker.on('mouseout', function() {
+                    this.setStyle({
+                        fillOpacity: 0.8,
+                        weight: 3
+                    });
+                });
+            });
+            
+            // ✅ Ajustar vista para mostrar todos los marcadores
+            if (bounds.length > 0) {
+                threatMap.fitBounds(bounds, { 
+                    padding: [30, 30],
+                    maxZoom: 8
+                });
+            }
+            
+            console.log(`✅ Mapa renderizado con ${markersAdded} marcadores en ${bounds.length} países`);
+        }
+        
+        // Limpiar marcadores del mapa
+        function clearMapMarkers() {
+            if (!threatMap) return;
+            
+            mapMarkers.forEach(marker => {
+                threatMap.removeLayer(marker);
+            });
+            mapMarkers = [];
+        }
+        
+        // Funciones de utilidad para el mapa
+        function showMapLoading(show) {
+            const loadingState = document.getElementById('mapLoadingState');
+            if (loadingState) {
+                loadingState.style.display = show ? 'flex' : 'none';
+            }
+        }
+        
+        function showMapError(message) {
+            const mapContainer = document.getElementById('threatMap');
+            if (mapContainer) {
+                mapContainer.innerHTML = `
+                    <div class="alert alert-warning h-100 d-flex align-items-center justify-content-center">
+                        <div class="text-center">
+                            <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
+                            <p>${message}</p>
+                            <button class="btn btn-sm btn-outline-light" onclick="loadThreatMapData()">
+                                Reintentar
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
+        function showMapInfo(message) {
+            const mapContainer = document.getElementById('threatMap');
+            if (mapContainer && threatMap) {
+                // Usar un popup de Leaflet para mostrar el mensaje
+                L.popup()
+                    .setLatLng([20, 0])
+                    .setContent(`
+                        <div class="text-center">
+                            <i class="fas fa-info-circle text-primary mb-2"></i>
+                            <p>${message}</p>
+                        </div>
+                    `)
+                    .openOn(threatMap);
+            }
+        }
+        
+        // Renderizar top grupos
+        function renderTopGroups(groups) {
+            const container = document.getElementById('topGroupsContainer');
+            
+            if (!groups || groups.length === 0) {
+                container.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        No se detectaron grupos cibercriminales en este momento. El sistema está analizando fuentes de inteligencia...
+                    </div>
+                `;
+                return;
+            }
+            
+            const topGroups = groups.slice(0, 8);
+            
+            container.innerHTML = topGroups.map(group => `
+                <div class="group-card alert-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1 text-warning">
+                                <i class="fas fa-user-secret me-1"></i>
+                                ${group.name || 'Unknown Group'}
+                            </h6>
+                            <small class="text-muted">
+                                <i class="fas fa-globe me-1"></i>${group.country || 'Unknown'} • 
+                                <i class="fas fa-activity me-1"></i>${group.activity_level || 'unknown'}
+                            </small>
+                            <div class="mt-2">
+                                <span class="badge bg-${getRiskBadgeColor(group.composite_score || 0)}">
+                                    <i class="fas fa-chart-line me-1"></i>Score: ${group.composite_score || 0}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <small><strong>🎯 Objetivos:</strong> ${Array.isArray(group.primary_targets) ? group.primary_targets.join(', ') : 'Múltiples sectores'}</small>
+                    </div>
+                    <div class="mt-1">
+                        <small><strong>🏗️ Infraestructura:</strong> ${Array.isArray(group.infrastructure) ? group.infrastructure.slice(0, 2).join(', ') : 'Desconocida'}</small>
+                    </div>
+                    ${group.campaigns && group.campaigns.length > 0 ? `
+                    <div class="mt-1">
+                        <small><strong>📅 Campañas:</strong> ${Array.isArray(group.campaigns) ? group.campaigns.slice(0, 2).join(', ') : 'Activa'}</small>
+                    </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+        
+        // Renderizar estadísticas
+        function renderStats(statistics) {
+            const container = document.getElementById('statsContainer');
+            
+            if (!statistics || Object.keys(statistics).length === 0) {
+                container.innerHTML = `
+                    <div class="text-center">
+                        <div class="h4 text-muted">--</div>
+                        <small class="text-muted">Esperando datos de inteligencia...</small>
+                    </div>
+                `;
+                return;
+            }
+            
+            const threatLevel = statistics.global_threat_level || 'LOW';
+            const threatColor = getGlobalThreatBadgeColor(threatLevel);
+            
+            container.innerHTML = `
+                <div class="text-center">
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <div class="h3 text-primary">${statistics.total_groups || 0}</div>
+                            <small class="text-muted">Grupos Detectados</small>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="h3 text-warning">${statistics.high_risk_countries || 0}</div>
+                            <small class="text-muted">Países de Alto Riesgo</small>
+                        </div>
+                    </div>
+                    <div class="mt-3 mb-3">
+                        <span class="badge bg-${threatColor} fs-6 p-2">
+                            <i class="fas fa-${threatLevel === 'CRITICAL' ? 'exclamation-triangle' : 'chart-line'} me-1"></i>
+                            Nivel Global: ${threatLevel}
+                        </span>
+                    </div>
+                    ${statistics.detected_countries && statistics.detected_countries.length > 0 ? `
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                <strong>Países Monitoreados:</strong><br>
+                                ${statistics.detected_countries.slice(0, 5).join(', ')}
+                                ${statistics.detected_countries.length > 5 ? '...' : ''}
+                            </small>
+                        </div>
+                    ` : ''}
+                    ${statistics.message ? `
+                        <div class="mt-2">
+                            <small class="text-info">${statistics.message}</small>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+        
+        // Funciones de utilidad
+        function getRiskColor(riskLevel) {
+            const colors = {
+                'high': '#dc2626',
+                'medium': '#d97706', 
+                'low': '#16a34a'
+            };
+            return colors[riskLevel] || '#6b7280';
+        }
+        
+        function getRiskBadgeColor(score) {
+            if (score >= 80) return 'danger';
+            if (score >= 60) return 'warning';
+            return 'success';
+        }
+        
+        function getGlobalThreatBadgeColor(level) {
+            const levels = {
+                'CRITICAL': 'danger',
+                'HIGH': 'danger',
+                'MEDIUM': 'warning',
+                'LOW': 'success'
+            };
+            return levels[level] || 'secondary';
+        }
+        
+        function formatTimestamp(timestamp) {
+            try {
+                const date = new Date(timestamp);
+                return date.toLocaleString('es-ES', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch {
+                return 'Fecha desconocida';
+            }
+        }
+        
+        // Control del monitoreo
+        function toggleMonitoring() {
+            const endpoint = monitoringActive ? '/api/monitoring/stop' : '/api/monitoring/start';
+            
+            fetch(endpoint, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        monitoringActive = !monitoringActive;
+                        updateMonitoringStatus();
+                        showAlert(data.message, monitoringActive ? 'success' : 'warning');
+                        
+                        // Recargar datos si se reactiva el monitoreo
+                        if (monitoringActive) {
+                            loadThreatMapData();
+                            loadActiveAlerts();
+                        }
+                    }
+                })
+                .catch(error => {
+                    showAlert('Error controlando el monitoreo: ' + error.message, 'danger');
+                });
+        }
+        
+        function updateMonitoringStatus() {
+            const indicator = document.getElementById('liveIndicator');
+            const statusText = document.getElementById('statusText');
+            const toggleBtn = document.getElementById('toggleMonitoring');
+            
+            if (monitoringActive) {
+                indicator.className = 'live-indicator live-active';
+                statusText.textContent = 'MONITOREO ACTIVO';
+                toggleBtn.innerHTML = '<i class="fas fa-stop me-2"></i>DETENER MONITOREO';
+                toggleBtn.className = 'btn btn-outline-danger btn-lg w-100';
+            } else {
+                indicator.className = 'live-indicator live-inactive';
+                statusText.textContent = 'MONITOREO INACTIVO';
+                toggleBtn.innerHTML = '<i class="fas fa-play me-2"></i>INICIAR MONITOREO';
+                toggleBtn.className = 'btn btn-outline-success btn-lg w-100';
+            }
+        }
+        
+        // Análisis de dominio
+        function analyzeDomain() {
+            const domain = document.getElementById('domainInput').value.trim();
+            if (!domain) {
+                showAlert('Por favor ingrese un dominio', 'warning');
+                return;
+            }
+            
+            const resultsContainer = document.getElementById('resultsContainer');
+            resultsContainer.innerHTML = `
+                <div class="card p-5 text-center">
+                    <div class="loading-spinner mb-3"></div>
+                    <h4>🔍 ANALIZANDO: ${domain}</h4>
+                    <p class="text-muted">Consultando múltiples fuentes de inteligencia...</p>
+                </div>
+            `;
+            
+            fetch('/api/domain/analyze', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({domain: domain})
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Error en respuesta del servidor');
+                return response.json();
+            })
+            .then(data => displayDomainResults(data))
+            .catch(error => {
+                showAlert('Error analizando dominio: ' + error.message, 'danger');
+                resultsContainer.innerHTML = '';
+            });
+        }
+        
+        function displayDomainResults(data) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            if (data.error) {
+                resultsContainer.innerHTML = `
+                    <div class="card p-4">
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Error: ${data.error}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            const riskLevel = data.risk_level || 'low';
+            const riskScore = data.risk_score || 0;
+            
+            resultsContainer.innerHTML = `
+                <div class="card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4><i class="fas fa-search me-2"></i>Resultados para: ${data.domain}</h4>
+                        <span class="badge bg-${riskLevel === 'high' ? 'danger' : riskLevel === 'medium' ? 'warning' : 'success'} fs-6">
+                            ${riskLevel.toUpperCase()} (${riskScore}%)
+                        </span>
+                    </div>
+                    
+                    <div class="alert alert-${riskLevel === 'high' ? 'danger' : riskLevel === 'medium' ? 'warning' : 'success'}">
+                        <h5 class="mb-2">
+                            <i class="fas fa-${riskLevel === 'high' ? 'exclamation-triangle' : riskLevel === 'medium' ? 'exclamation-circle' : 'check-circle'} me-2"></i>
+                            Nivel de Riesgo: ${riskLevel.toUpperCase()}
+                        </h5>
+                        <p class="mb-0">Score de riesgo calculado: ${riskScore}%</p>
+                    </div>
+                    
+                    ${data.sources && data.sources.length > 0 ? `
+                    <div class="mt-4">
+                        <h6><i class="fas fa-database me-2"></i>Fuentes Consultadas:</h6>
+                        <div class="row">
+                            ${data.sources.map(source => `
+                                <div class="col-md-6 mb-2">
+                                    <div class="card bg-dark border-secondary">
+                                        <div class="card-body py-2">
+                                            <small>
+                                                <strong>${source.source}:</strong> 
+                                                <span class="badge bg-${source.status === 'malicious' ? 'danger' : source.status === 'suspicious' ? 'warning' : 'success'}">
+                                                    ${source.status ? source.status.toUpperCase() : 'UNKNOWN'}
+                                                </span><br>
+                                                <span class="text-muted">${source.description || 'Sin descripción disponible'}</span>
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    ${data.recommendations && data.recommendations.length > 0 ? `
+                    <div class="mt-4">
+                        <h6><i class="fas fa-lightbulb me-2"></i>Recomendaciones:</h6>
+                        <div class="list-group">
+                            ${data.recommendations.map(rec => `
+                                <div class="list-group-item bg-dark border-secondary text-light">
+                                    <i class="fas fa-chevron-right text-primary me-2"></i>${rec}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+        
+        // Sistema de alertas
+        function showAlert(message, type) {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} alert-dismissible fade show`;
+            alert.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+            `;
+            
+            const alertsContainer = document.getElementById('alertsContainer');
+            alertsContainer.insertBefore(alert, alertsContainer.firstChild);
+            
+            // Auto-remover después de 10 segundos
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.remove();
+                }
+            }, 10000);
+        }
+        
+        // Timer del monitoreo
+        function startMonitoringTimer() {
+            setInterval(() => {
+                const elapsed = Math.floor((Date.now() - monitoringStartTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                document.getElementById('monitoringTimer').textContent = 
+                    minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+            }, 1000);
+        }
+        
+        // Refrescar todos los datos
+        function refreshAllData() {
+            loadThreatMapData();
+            loadActiveAlerts();
+            showAlert('Datos actualizados correctamente', 'info');
+        }
+        
+        // Socket.IO para alertas en tiempo real
+        socket.on('preventive_alert', function(alert) {
+            console.log('🚨 Alerta recibida via Socket.IO:', alert);
+            
+            // Mostrar notificación toast
+            showAlert(`
+                <strong>${alert.title || alert.description}</strong><br>
+                <small>${alert.recommendation || 'Revisar dashboard para más detalles.'}</small>
+            `, alert.severity === 'critical' ? 'danger' : 'warning');
+            
+            // Actualizar lista de alertas activas
+            loadActiveAlerts();
+        });
+
+        socket.on('connect', function() {
+            console.log('✅ Conectado al servidor via WebSocket');
+            showAlert('Conexión en tiempo real establecida correctamente', 'success');
+        });
+
+        socket.on('disconnect', function() {
+            console.log('❌ Desconectado del servidor');
+            showAlert('Conexión perdida - Reconectando...', 'warning');
+        });
+        
+        // Inicializar cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('📄 DOM cargado, inicializando aplicación...');
+            initApp();
+        });
+        
+        // Manejar errores no capturados
+        window.addEventListener('error', function(e) {
+            console.error('❌ Error global:', e.error);
+        });
+
+        // Manejar tecla Enter en el input de dominio
+        document.getElementById('domainInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                analyzeDomain();
+            }
+        });
+    </script>
+</body>
+</html>
